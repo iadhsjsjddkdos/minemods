@@ -1,0 +1,45 @@
+name: Build and release RPG Core
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Extract mod source
+        run: |
+          mkdir -p build-source
+          unzip -q rpgcore.zip -d build-source
+          chmod +x build-source/rpgcore/gradlew
+      - name: Build mod
+        working-directory: build-source/rpgcore
+        run: |
+          MOD_VERSION="${GITHUB_REF_NAME#v}"
+          ./gradlew --no-daemon -Pmod_version="$MOD_VERSION" build
+          echo "MOD_VERSION=$MOD_VERSION" >> "$GITHUB_ENV"
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          JAR_PATH="build-source/rpgcore/build/libs/rpgcore-$MOD_VERSION.jar"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$JAR_PATH" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$JAR_PATH" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "RPG Core $TAG" \
+              --generate-notes
+          fi
