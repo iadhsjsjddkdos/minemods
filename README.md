@@ -11,13 +11,10 @@ Use JDK 21, extract `rpgcore.zip`, then run `./gradlew build` from the
 
 ## Publish a release
 
-After merging changes, push a version tag such as `v1.0.1` to build the mod
-and attach the JAR to a GitHub Release:
+After merging changes, open **Actions > Build and release RPG Core > Run
+workflow**. The release tag and mod version default to `1.1v`; run the
+workflow to build the JAR and create or update that GitHub Release. Change the
+tag input to a value like `1.2v` for a new release version. Re-running an
+existing tag replaces its JAR asset.
 
-```sh
-git tag v1.0.1
-git push origin v1.0.1
-```
-
-The tag version is used as the mod version. Install the released JAR on a
-Fabric server with Fabric API.
+Install the released JAR on a Fabric server with Fabric API.
