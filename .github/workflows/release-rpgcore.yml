@@ -24,7 +24,12 @@ jobs:
       - name: Extract mod source
         run: |
           mkdir -p build-source
-          unzip -q rpgcore.zip -d build-source
+          archives=(rpgcore*.zip)
+          if [[ ${#archives[@]} -ne 1 || ! -f "${archives[0]}" ]]; then
+            echo "Expected exactly one rpgcore source archive." >&2
+            exit 1
+          fi
+          unzip -q "${archives[0]}" -d build-source
           chmod +x build-source/rpgcore/gradlew
       - name: Build mod
         working-directory: build-source/rpgcore
