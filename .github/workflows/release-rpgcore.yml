@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag and mod version"
-        required: true
-        default: "1.1v"
+        description: "Optional release tag; leave blank to increment automatically"
+        required: false
+        default: ""
         type: string
 
 permissions:
@@ -35,11 +35,26 @@ jobs:
         working-directory: build-source/rpgcore
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ -z "$RELEASE_TAG" ]]; then
+            LATEST_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --json tagName --limit 100 \
+              | jq -r '.[] | .tagName | select(test("^[0-9]+\\.[0-9]+v$"))' \
+              | sort -V | tail -n 1)"
+            if [[ -z "$LATEST_TAG" ]]; then
+              RELEASE_TAG="1.1v"
+            else
+              MAJOR="${LATEST_TAG%%.*}"
+              MINOR="${LATEST_TAG#*.}"
+              MINOR="${MINOR%v}"
+              RELEASE_TAG="$MAJOR.$((MINOR + 1))v"
+            fi
+          fi
           if [[ ! "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+v$ ]]; then
             echo "Release tag must look like 1.1v." >&2
             exit 1
           fi
+          echo "Building release $RELEASE_TAG"
           ./gradlew --no-daemon -Pmod_version="$RELEASE_TAG" build
           echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
       - name: Create or update GitHub Release
